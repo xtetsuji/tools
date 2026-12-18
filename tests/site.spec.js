@@ -31,7 +31,7 @@ test("スマートフォン幅", async ({ page }) => {
 test("スライドショーの画像を読み込んで切り替える", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/");
-  await page.getByRole("link", { name: "スライドインターバルショー" }).click();
+  await page.getByRole("link", { name: "slide-interval-show" }).click();
   const svg = (color) => Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="50" height="50"><rect width="50" height="50" fill="${color}"/></svg>`);
   await page.locator("#file").setInputFiles([
     { name: "red.svg", mimeType: "image/svg+xml", buffer: svg("red") },

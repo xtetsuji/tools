@@ -1,4 +1,4 @@
-# スライドインターバルショー
+# slide-interval-show
 
 移植元: [html-javascript-tinyapps/slide-interval-show.html](https://github.com/xtetsuji/html-javascript-tinyapps/blob/master/slide-interval-show.html)（確認日: 2026-12-18、blob: `6a63805684fde710c45e605c684a9dc43cdd5dc7`）。
 
