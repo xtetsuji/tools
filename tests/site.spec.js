@@ -28,3 +28,21 @@ test("スマートフォン幅", async ({ page }) => {
     ),
   ).toBeTruthy();
 });
+test("スライドショーの画像を読み込んで切り替える", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/");
+  await page.getByRole("link", { name: "slide-interval-show" }).click();
+  const svg = (color) => Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="50" height="50"><rect width="50" height="50" fill="${color}"/></svg>`);
+  await page.locator("#file").setInputFiles([
+    { name: "red.svg", mimeType: "image/svg+xml", buffer: svg("red") },
+    { name: "blue.svg", mimeType: "image/svg+xml", buffer: svg("blue") },
+  ]);
+  await expect(page.locator("#status")).toContainText("1 / 2");
+  await page.locator("#modeSelect").selectOption("cut");
+  await page.getByRole("button", { name: "次へ" }).click();
+  await expect(page.locator("#status")).toContainText("2 / 2");
+  await page.locator("#interval").focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(page.locator("#status")).toContainText("2 / 2");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
+});
