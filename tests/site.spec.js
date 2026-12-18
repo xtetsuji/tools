@@ -1,4 +1,10 @@
 import { test, expect } from "@playwright/test";
+test("一覧から日の出・日の入りダッシュボードを開く", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: "日の出・日の入り 年間ダッシュボード" }).click();
+  await expect(page).toHaveURL(/\/sunrise-sunset(?:\.html)?$/);
+  await expect(page.locator("#panels .panel").first()).toBeVisible();
+});
 test("一覧からカレンダーを開き年と祝日を確認", async ({ page }) => {
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));

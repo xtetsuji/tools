@@ -1,5 +1,7 @@
 import { test, expect } from '@playwright/test';
 
+test.use({ timezoneId: 'Asia/Tokyo' });
+
 test('検証日の時刻と都市・年・日付の操作', async ({ page }) => {
   await page.clock.install({ time: new Date('2026-12-18T03:00:00+09:00') });
   await page.goto('/sunrise-sunset.html');
