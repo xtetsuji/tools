@@ -148,6 +148,7 @@
           >内閣府「国民の祝日について」</a
         >（CSVを加工）。祝日データはHTMLに内包しており、表示時の通信は不要です。
       </p>
+      <p class="note">参考：<a id="benri-link" href="https://www.benri.com/calendar/">便利コムのカレンダー</a></p>
     </main>
     <script>
       // 同じ日付・名称が続く期間（開始年と終了年を含む）。
@@ -360,12 +361,14 @@
       const input = document.querySelector("#year");
       const months = document.querySelector("#months");
       const note = document.querySelector("#note");
+      const benriLink = document.querySelector("#benri-link");
       /** 指定された西暦の12か月と祝日を表示する。
        * @param {number} year 表示する西暦
        */
       function render(year) {
         if (!Number.isInteger(year) || year < 1 || year > 9999) return;
         input.value = year;
+        benriLink.href = `https://www.benri.com/calendar/${year === new Date().getFullYear() ? "" : `${year}.html`}`;
         months.replaceChildren();
         note.textContent =
           year < minYear || year > maxYear
