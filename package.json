@@ -1,1 +1,20 @@
-{"name":"xtetsuji-tools","private":true,"type":"module","scripts":{"build":"node scripts/build.mjs && pagefind --site dist","dev":"pnpm build && pnpm preview","preview":"npx serve dist","test":"pnpm build && playwright test"},"devDependencies":{"@playwright/test":"^1.57.0","pagefind":"^1.6.0","parse5":"^8.0.0","serve":"^14.2.5"}}
+{
+  "name": "xtetsuji-tools",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs && pagefind --site dist",
+    "dev": "pnpm build && pnpm preview",
+    "preview": "npx serve dist",
+    "test": "pnpm build && playwright test",
+    "format": "prettier --write package.json playwright.config.js scripts tests templates \"*.html\"",
+    "format:check": "prettier --check package.json playwright.config.js scripts tests templates \"*.html\""
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.57.0",
+    "pagefind": "^1.6.0",
+    "parse5": "^8.0.0",
+    "prettier": "^3.10.3",
+    "serve": "^14.2.5"
+  }
+}
