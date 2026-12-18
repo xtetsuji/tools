@@ -2,7 +2,7 @@
 
 ## 作り始める
 
-1. `templates/tool.html` をルートにコピーし、内容に即した小文字の英数字とハイフンを使う名前（例 `date-helper.html`）を付ける。公開URLになるので変更は慎重に行う。
+1. `templates/tool.html` をルートにコピーし、内容に即した小文字の英数字とハイフンを使う名前（例 `date-helper.html`）を付ける。ファイル名は公開URLになる。変更するときは必要に応じてリポジトリ内のリンクを更新する。
 2. `lang="ja"`、文字コード、viewport、`title`、`meta name="description"`、カンマ区切りの `meta name="keywords"` を内容に合わせる。titleとdescriptionは一覧生成に必要。CSSとJavaScriptは可能ならHTMLに内包する。
 3. ブラウザで直接開いて操作し、狭い画面やキーボードでも確認する。通常はNode.jsやpnpmは不要。サイト全体の一覧と検索を確認するときは `pnpm build` と `pnpm preview` を使う。
 4. 必要に応じ同名の `*.docs.md` に補足を記録する。`templates/` のひな形は一覧の対象外。ルート直下のHTMLがサイトのビルド時に収集される。
