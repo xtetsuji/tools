@@ -52,3 +52,27 @@ test("スライドショーの画像を読み込んで切り替える", async ({
   await expect(page.locator("#status")).toContainText("2 / 2");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
 });
+
+test("スライドショーの秒数と削除操作", async ({ page }) => {
+  await page.goto("/slide-interval-show.html");
+  for (const seconds of ["30", "60"]) {
+    await page.locator("#preset").selectOption(seconds);
+    await expect(page.locator("#interval")).toHaveValue(seconds);
+  }
+  const svg = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="50" height="50"></svg>');
+  await page.locator("#file").setInputFiles([
+    { name: "a.svg", mimeType: "image/svg+xml", buffer: svg },
+    { name: "b.svg", mimeType: "image/svg+xml", buffer: svg },
+  ]);
+  await expect(page.locator(".thumb-item")).toHaveCount(2);
+  await page.locator(".thumb-item").first().hover();
+  await page.getByRole("button", { name: "a.svg を削除" }).click();
+  await expect(page.locator("#status")).toContainText("b.svg");
+  page.once("dialog", dialog => dialog.dismiss());
+  await page.getByRole("button", { name: "すべて削除" }).click();
+  await expect(page.locator(".thumb-item")).toHaveCount(1);
+  page.once("dialog", dialog => dialog.accept());
+  await page.getByRole("button", { name: "すべて削除" }).click();
+  await expect(page.locator(".thumb-item")).toHaveCount(0);
+  await expect(page.locator("#status")).toHaveText("画像なし");
+});
