@@ -56,6 +56,8 @@
             <option value="5">5秒</option>
             <option value="3">3秒</option>
             <option value="10">10秒</option>
+            <option value="30">30秒</option>
+            <option value="60">60秒</option>
             <option value="custom">カスタム</option>
           </select>
         </div>
@@ -447,7 +449,10 @@
   nextBtn.addEventListener('click', ()=>{ next(); });
   prevBtn.addEventListener('click', ()=>{ prev(); });
 
-  intervalInput.addEventListener('change', ()=>{ if(playing) start(); });
+  intervalInput.addEventListener('change', ()=>{
+    preset.value = ['3', '5', '10', '30', '60'].includes(intervalInput.value) ? intervalInput.value : 'custom';
+    if(playing) start();
+  });
   preset.addEventListener('change', ()=>{
     if(preset.value !== 'custom'){
       intervalInput.value = preset.value;
