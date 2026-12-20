@@ -24,7 +24,13 @@
     input[type=number],select,input[type=text]{width:100%;padding:8px;border-radius:6px;border:1px solid rgba(255,255,255,0.06);background:transparent;color:#e2e8f0}
     .dropzone{flex:1;display:flex;align-items:center;justify-content:center;padding:16px;border:2px dashed rgba(255,255,255,0.04);border-radius:6px;color:#94a3b8;text-align:center}
     .thumbs{display:flex;gap:6px;overflow:auto;padding-top:6px}
-    .thumb{width:72px;height:48px;object-fit:cover;border-radius:4px;cursor:pointer;opacity:.8;border:2px solid transparent}
+    .thumb-item{position:relative;flex:none;width:92px;height:62px}
+    .thumb{width:92px;height:62px;padding:0;border-radius:4px;overflow:hidden;opacity:.8;border:2px solid transparent;background:#000}
+    .thumb img{width:100%;height:100%;object-fit:cover}
+    .thumb-delete{position:absolute;top:2px;right:2px;width:22px;height:22px;padding:0;border:0;border-radius:50%;background:rgba(0,0,0,.8);color:#fff;font-size:18px;line-height:22px;opacity:0;pointer-events:none}
+    .thumb-item:hover .thumb-delete,.thumb-item:focus-within .thumb-delete{opacity:1;pointer-events:auto}
+    @media(hover:none){.thumb-delete{opacity:1;pointer-events:auto}}
+    button:disabled{opacity:.45;cursor:not-allowed}
     .thumb.active{border-color:var(--accent);opacity:1}
     .viewer{display:flex;flex-direction:column;gap:8px;min-width:0;min-height:300px}
     .canvas-wrap{flex:1;display:flex;align-items:center;justify-content:center;background:#000;border-radius:6px;padding:8px}
@@ -56,6 +62,8 @@
             <option value="5">5秒</option>
             <option value="3">3秒</option>
             <option value="10">10秒</option>
+            <option value="30">30秒</option>
+            <option value="60">60秒</option>
             <option value="custom">カスタム</option>
           </select>
         </div>
@@ -100,7 +108,7 @@
       </div>
 
       <div>
-        <label>サムネイル（クリックでジャンプ）</label>
+        <div class="controls"><label>サムネイル（クリックでジャンプ）</label><button id="deleteAll" class="secondary" type="button" disabled>すべて削除</button></div>
         <div class="thumbs" id="thumbs"></div>
       </div>
 
@@ -137,6 +145,7 @@
   const fileEl = document.getElementById('file');
   const drop = document.getElementById('drop');
   const thumbs = document.getElementById('thumbs');
+  const deleteAllBtn = document.getElementById('deleteAll');
   const canvas = document.getElementById('canvas');
   const ctx = canvas.getContext('2d');
   const playBtn = document.getElementById('play');
@@ -161,6 +170,7 @@
   let animationId = null;
   let transitionId = null;
   let playbackVersion = 0;
+  let loadVersion = 0;
 
   /** updateStatus の処理を行います。 */
 
@@ -319,20 +329,56 @@
 
   function updateThumbs(){
     thumbs.innerHTML = '';
+    deleteAllBtn.disabled = images.length === 0;
     images.forEach((it, i) => {
+      const item = document.createElement('div');
+      item.className = 'thumb-item';
+      const jump = document.createElement('button');
+      jump.type = 'button';
+      jump.className = 'thumb' + (i===current ? ' active' : '');
+      jump.title = `${i+1}: ${it.name}`;
+      jump.setAttribute('aria-label', `スライド ${i+1}: ${it.name} に移動`);
       const imgEl = document.createElement('img');
       imgEl.src = it.thumbUrl || it.url;
-      imgEl.className = 'thumb' + (i===current ? ' active' : '');
-      imgEl.title = `${i+1}: ${it.name} ${it.kind==='pdf' ? '(PDF)' : ''}`;
-      imgEl.addEventListener('click', ()=>{ startTransition(i); });
-      thumbs.appendChild(imgEl);
+      imgEl.alt = '';
+      jump.appendChild(imgEl);
+      jump.addEventListener('click', ()=>{ startTransition(i); });
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'thumb-delete';
+      remove.textContent = '×';
+      remove.setAttribute('aria-label', `${it.name} を削除`);
+      remove.addEventListener('click', ()=>{ removeSlides([it]); });
+      item.append(jump, remove);
+      thumbs.appendChild(item);
     });
   }
-  /** updateThumbActive の処理を行います。 */
+  /** 現在のスライドのサムネイルを強調します。 */
   function updateThumbActive(){
     Array.from(thumbs.children).forEach((el, i)=>{
-      el.classList.toggle('active', i===current);
+      el.querySelector('.thumb').classList.toggle('active', i===current);
     });
+  }
+
+  /** 指定されたスライドを削除し、表示と再生を更新します。 */
+  function removeSlides(items){
+    const previous = images[current];
+    const oldIndex = current;
+    cancelPlayback();
+    cancelAnimationFrame(transitionId); transitionId = null; transitioning = false;
+    images = images.filter(item => !items.includes(item));
+    items.forEach(item => {
+      if(item.kind === 'video'){
+        item.img.pause();
+        URL.revokeObjectURL(item.url);
+      }
+    });
+    const retainedIndex = images.indexOf(previous);
+    current = retainedIndex >= 0 ? retainedIndex : Math.min(oldIndex, Math.max(0, images.length - 1));
+    if(!images.length) stop();
+    updateThumbs();
+    render();
+    if(playing) scheduleCurrent();
   }
 
   // Helper: render first page of PDF file to an Image object (dataURL)
@@ -375,6 +421,7 @@
     const files = Array.from(fileList).filter(f=>f.type.startsWith('image/') || f.type.startsWith('video/') || f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf'));
     if(files.length===0) return;
 
+    const version = loadVersion;
     const desiredW = Math.max(100, Number(widthInput.value)||1280);
     const desiredH = Math.max(100, Number(heightInput.value)||720);
 
@@ -421,6 +468,10 @@
 
     Promise.all(promises).then(results=>{
       results = results.filter(Boolean);
+      if(version !== loadVersion){
+        results.forEach(item => { if(item.kind === 'video') URL.revokeObjectURL(item.url); });
+        return;
+      }
       if(!results.length){ alert('ファイルを読み込めませんでした。'); return; }
       cancelPlayback();
       cancelAnimationFrame(transitionId); transitioning = false;
@@ -434,6 +485,11 @@
   }
 
   // events
+  deleteAllBtn.addEventListener('click', ()=>{
+    if(!images.length || !confirm('すべてのスライドを削除しますか？')) return;
+    loadVersion++;
+    removeSlides([...images]);
+  });
   fileEl.addEventListener('change', e=>{
     handleFiles(e.target.files);
     fileEl.value = '';
@@ -447,7 +503,10 @@
   nextBtn.addEventListener('click', ()=>{ next(); });
   prevBtn.addEventListener('click', ()=>{ prev(); });
 
-  intervalInput.addEventListener('change', ()=>{ if(playing) start(); });
+  intervalInput.addEventListener('change', ()=>{
+    preset.value = ['3', '5', '10', '30', '60'].includes(intervalInput.value) ? intervalInput.value : 'custom';
+    if(playing) start();
+  });
   preset.addEventListener('change', ()=>{
     if(preset.value !== 'custom'){
       intervalInput.value = preset.value;
